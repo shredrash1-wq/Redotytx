@@ -1,0 +1,460 @@
+{
+  "entities": {
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Global storefront settings including store name, seasonal theme, announcement banner, and trending banner.",
+      "type": "object",
+      "properties": {
+        "storeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Public brand title of the store."
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 140,
+          "description": "Short storefront subtitle."
+        },
+        "currencySymbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 6,
+          "description": "Currency symbol displayed before prices."
+        },
+        "announcementEnabled": {
+          "type": "boolean",
+          "description": "Whether the top announcement bar is active."
+        },
+        "announcementText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Announcement message posted from the admin panel."
+        },
+        "trendingBannerEnabled": {
+          "type": "boolean",
+          "description": "Whether the trending product showcase banner is visible."
+        },
+        "trendingBannerTitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Headline for the trending banner."
+        },
+        "trendingBannerSubtitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Supporting copy for the trending banner."
+        },
+        "trendingBannerProductId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "Optional linked product ID for the trending banner."
+        },
+        "trendingBannerImage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Banner image URL or uploaded path."
+        },
+        "activeTheme": {
+          "type": "string",
+          "enum": ["none", "winter", "christmas", "summer", "gta6", "cyber"],
+          "description": "Active seasonal storefront theme; defaults to none."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of admin who updated settings."
+        }
+      },
+      "required": [
+        "storeName",
+        "tagline",
+        "currencySymbol",
+        "announcementEnabled",
+        "announcementText",
+        "trendingBannerEnabled",
+        "trendingBannerTitle",
+        "trendingBannerSubtitle",
+        "trendingBannerProductId",
+        "trendingBannerImage",
+        "activeTheme",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Store product category managed by admins.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "slug",
+        "description",
+        "sortOrder",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Catalog product item with category, type, description, price, and photo.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "price": {
+          "type": "number"
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categoryName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "productType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "stock": {
+          "type": "number"
+        },
+        "isTrending": {
+          "type": "boolean"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "price",
+        "categoryId",
+        "categoryName",
+        "productType",
+        "imageUrl",
+        "stock",
+        "isTrending",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentMethod": {
+      "title": "PaymentMethod",
+      "description": "Admin-configured payment option with optional QR image and instructions.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "instructions": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "accountLabel": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "qrImageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "instructions",
+        "accountLabel",
+        "qrImageUrl",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order record with line items, payment choice, and fulfillment status.",
+      "type": "object",
+      "properties": {
+        "customerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "customerEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 30
+        },
+        "shippingAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of ordered line items (max 25)."
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "paymentMethodId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "paymentMethodName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "paymentReference": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"]
+        },
+        "adminNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "customerUid",
+        "customerName",
+        "customerEmail",
+        "customerPhone",
+        "shippingAddress",
+        "items",
+        "subtotal",
+        "paymentMethodId",
+        "paymentMethodName",
+        "paymentReference",
+        "status",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private customer profile isolated by UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized admin UID registry managed by verified store owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "grantedBy",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/storeSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Publicly readable storefront settings document ('main'), writable only by verified admins."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Storefront categories, active items publicly browsable, writable only by admins."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Product catalog items, active items publicly browsable, writable only by admins."
+    },
+    "/paymentMethods/{methodId}": {
+      "schema": { "$ref": "#/entities/PaymentMethod" },
+      "description": "Checkout payment options and QR codes, active methods publicly readable at checkout, writable only by admins."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders; strictly isolated to customerUid owner or admin."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User PII profiles; strictly isolated to owner UID or admin."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin UID registry; readable by self/admin, writable only by verified root admin."
+    }
+  }
+}

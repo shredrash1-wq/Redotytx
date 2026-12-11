@@ -1,0 +1,341 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isRootOwner() {
+      return isSignedIn()
+        && request.auth.token.email == 'laxer999x@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isRootOwner()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+        'storeName', 'tagline', 'currencySymbol',
+        'announcementEnabled', 'announcementText',
+        'trendingBannerEnabled', 'trendingBannerTitle', 'trendingBannerSubtitle',
+        'trendingBannerProductId', 'trendingBannerImage',
+        'activeTheme', 'updatedAt', 'updatedBy'
+      ])
+      && data.keys().hasOnly([
+        'storeName', 'tagline', 'currencySymbol',
+        'announcementEnabled', 'announcementText',
+        'trendingBannerEnabled', 'trendingBannerTitle', 'trendingBannerSubtitle',
+        'trendingBannerProductId', 'trendingBannerImage',
+        'activeTheme', 'updatedAt', 'updatedBy'
+      ])
+      && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 60
+      && data.tagline is string && data.tagline.size() <= 140
+      && data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 6
+      && data.announcementEnabled is bool
+      && data.announcementText is string && data.announcementText.size() <= 200
+      && data.trendingBannerEnabled is bool
+      && data.trendingBannerTitle is string && data.trendingBannerTitle.size() <= 80
+      && data.trendingBannerSubtitle is string && data.trendingBannerSubtitle.size() <= 160
+      && data.trendingBannerProductId is string && data.trendingBannerProductId.size() <= 128 && data.trendingBannerProductId.matches('^[a-zA-Z0-9_\\-]*$')
+      && data.trendingBannerImage is string && data.trendingBannerImage.size() <= 500
+      && data.activeTheme in ['none', 'winter', 'christmas', 'summer', 'gta6', 'cyber']
+      && data.updatedAt is timestamp
+      && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+      && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'slug', 'description', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'slug', 'description', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 60 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.description is string && data.description.size() <= 200
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+        'name', 'description', 'price', 'categoryId', 'categoryName',
+        'productType', 'imageUrl', 'stock', 'isTrending', 'isActive',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'name', 'description', 'price', 'categoryId', 'categoryName',
+        'productType', 'imageUrl', 'stock', 'isTrending', 'isActive',
+        'createdAt', 'updatedAt'
+      ])
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+      && data.description is string && data.description.size() >= 1 && data.description.size() <= 1000
+      && data.price is number && data.price >= 0 && data.price <= 10000000
+      && isValidId(data.categoryId)
+      && data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 60
+      && data.productType is string && data.productType.size() >= 1 && data.productType.size() <= 40
+      && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 500
+      && data.stock is number && data.stock >= 0 && data.stock <= 1000000
+      && data.isTrending is bool
+      && data.isActive is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentMethod(data) {
+      return data.keys().hasAll([
+        'name', 'type', 'instructions', 'accountLabel', 'qrImageUrl', 'isActive', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'name', 'type', 'instructions', 'accountLabel', 'qrImageUrl', 'isActive', 'createdAt', 'updatedAt'
+      ])
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+      && data.type is string && data.type.size() >= 1 && data.type.size() <= 30
+      && data.instructions is string && data.instructions.size() <= 500
+      && data.accountLabel is string && data.accountLabel.size() <= 120
+      && data.qrImageUrl is string && data.qrImageUrl.size() <= 500
+      && data.isActive is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderItem(item) {
+      return item is map
+        && item.keys().hasAll(['productId', 'name', 'price', 'qty', 'imageUrl', 'productType'])
+        && item.keys().hasOnly(['productId', 'name', 'price', 'qty', 'imageUrl', 'productType'])
+        && isValidId(item.productId)
+        && item.name is string && item.name.size() >= 1 && item.name.size() <= 100
+        && item.price is number && item.price >= 0 && item.price <= 10000000
+        && item.qty is number && item.qty >= 1 && item.qty <= 100
+        && item.imageUrl is string && item.imageUrl.size() <= 500
+        && item.productType is string && item.productType.size() >= 1 && item.productType.size() <= 40;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+        'customerUid', 'customerName', 'customerEmail', 'customerPhone',
+        'shippingAddress', 'items', 'subtotal',
+        'paymentMethodId', 'paymentMethodName', 'paymentReference',
+        'status', 'adminNote', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'customerUid', 'customerName', 'customerEmail', 'customerPhone',
+        'shippingAddress', 'items', 'subtotal',
+        'paymentMethodId', 'paymentMethodName', 'paymentReference',
+        'status', 'adminNote', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.customerUid)
+      && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80
+      && data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 120
+      && data.customerPhone is string && data.customerPhone.size() >= 5 && data.customerPhone.size() <= 30
+      && data.shippingAddress is string && data.shippingAddress.size() >= 5 && data.shippingAddress.size() <= 300
+      && data.items is list && data.items.size() >= 1 && data.items.size() <= 25
+      && isValidOrderItem(data.items[0])
+      && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 100000000
+      && isValidId(data.paymentMethodId)
+      && data.paymentMethodName is string && data.paymentMethodName.size() >= 1 && data.paymentMethodName.size() <= 60
+      && data.paymentReference is string && data.paymentReference.size() <= 120
+      && data.status in ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled']
+      && data.adminNote is string && data.adminNote.size() <= 300
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && isValidId(data.grantedBy)
+        && data.grantedBy == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Storefront Settings (singleton 'main')
+    match /storeSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'main';
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId) && settingId == 'main'
+        && isAdmin()
+        && isValidStoreSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && settingId == 'main'
+        && isAdmin()
+        && isValidStoreSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'storeName', 'tagline', 'currencySymbol',
+          'announcementEnabled', 'announcementText',
+          'trendingBannerEnabled', 'trendingBannerTitle', 'trendingBannerSubtitle',
+          'trendingBannerProductId', 'trendingBannerImage',
+          'activeTheme', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if false;
+    }
+
+    // Categories
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (existing().isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isValidId(categoryId)
+        && isAdmin()
+        && isValidCategory(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(categoryId)
+        && isAdmin()
+        && isValidCategory(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'slug', 'description', 'sortOrder', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // Products
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (existing().isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isValidId(productId)
+        && isAdmin()
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/categories/$(incoming().categoryId));
+      allow update: if isValidId(productId)
+        && isAdmin()
+        && isValidProduct(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/categories/$(incoming().categoryId))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'description', 'price', 'categoryId', 'categoryName',
+          'productType', 'imageUrl', 'stock', 'isTrending', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Payment Methods & QR Codes
+    match /paymentMethods/{methodId} {
+      allow get: if isValidId(methodId) && (existing().isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isValidId(methodId)
+        && isAdmin()
+        && isValidPaymentMethod(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(methodId)
+        && isAdmin()
+        && isValidPaymentMethod(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'type', 'instructions', 'accountLabel', 'qrImageUrl', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isValidId(methodId) && isAdmin();
+    }
+
+    // Orders (Strictly Customer-Owner or Admin)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (existing().customerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.customerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(orderId)
+        && isSignedIn()
+        && isValidOrder(incoming())
+        && incoming().customerUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().adminNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/paymentMethods/$(incoming().paymentMethodId));
+      allow update: if isValidId(orderId)
+        && isSignedIn()
+        && isValidOrder(incoming())
+        && incoming().customerUid == existing().customerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1 (Admin): Can update status and adminNote
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']))
+          // Tier 2 (Customer): Can ONLY cancel their own pending order
+          || (
+            existing().customerUid == request.auth.uid
+            && existing().status == 'pending'
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // User PII Profiles
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isValidId(userId)
+        && isSignedIn()
+        && request.auth.uid == userId
+        && isValidUser(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isSignedIn()
+        && request.auth.uid == userId
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Admins Registry
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isSignedIn() && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid)
+        && isAdmin()
+        && isValidAdminRecord(incoming())
+        && incoming().uid == adminUid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminUid) && isAdmin() && adminUid != request.auth.uid;
+    }
+  }
+}

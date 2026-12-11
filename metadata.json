@@ -1,0 +1,6 @@
+{
+  "name": "Undetected Store",
+  "description": "Curated streetwear, precision audio hardware, and limited drops with real-time seasonal themes, custom payment QR checkout, and live admin control.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
