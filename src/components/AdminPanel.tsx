@@ -140,6 +140,7 @@ export function AdminPanel({
   const [adminRecords, setAdminRecords] = useState<AdminRecord[]>([]);
   const [grantUid, setGrantUid] = useState('');
   const [grantEmail, setGrantEmail] = useState('admin@gmail.com');
+  const [newAdminPasscode, setNewAdminPasscode] = useState('');
 
   // Settings form state
   const [storeName, setStoreName] = useState(settings.storeName);
@@ -546,6 +547,39 @@ export function AdminPanel({
       notifySuccess('Admin UID authorized in Firestore.');
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, `admins/${targetUid}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleChangeAdminPasscode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newAdminPasscode.length < 6) {
+      setErrorMessage('Passcode must be at least 6 characters.');
+      return;
+    }
+    setBusy(true);
+    setErrorMessage('');
+    try {
+      const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : '';
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (idToken) headers.Authorization = `Bearer ${idToken}`;
+      if (adminToken) headers['X-Admin-Token'] = adminToken;
+
+      const res = await fetch('/api/admin/change-passcode', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ newPasscode: newAdminPasscode }),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok) {
+        setErrorMessage(json.error || 'Could not update passcode.');
+        return;
+      }
+      setNewAdminPasscode('');
+      notifySuccess('Password for admin@gmail.com updated securely on the server.');
+    } catch {
+      setErrorMessage('Failed to reach server.');
     } finally {
       setBusy(false);
     }
@@ -1544,43 +1578,74 @@ export function AdminPanel({
         {/* ACCESS TAB */}
         {tab === 'access' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <form
-              onSubmit={handleGrantAdmin}
-              className="lg:col-span-5 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 space-y-4"
-            >
-              <h2 className="text-base font-semibold text-white">Authorize Additional Admin UID</h2>
-              <p className="text-xs text-zinc-400">
-                Grant Firestore write permissions to another Firebase user UID (such as your Email/Password admin@gmail.com account).
-              </p>
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">Firebase User UID</label>
-                <input
-                  type="text"
-                  required
-                  value={grantUid}
-                  onChange={(e) => setGrantUid(e.target.value)}
-                  placeholder="Paste Firebase UID"
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white font-mono"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">Admin Email</label>
-                <input
-                  type="email"
-                  required
-                  value={grantEmail}
-                  onChange={(e) => setGrantEmail(e.target.value)}
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={busy}
-                className="w-full rounded-xl bg-white text-zinc-950 font-semibold py-3 text-sm hover:bg-zinc-200 disabled:opacity-50"
+            <div className="lg:col-span-5 space-y-6">
+              <form
+                onSubmit={handleChangeAdminPasscode}
+                className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 space-y-4"
               >
-                Grant Admin Access
-              </button>
-            </form>
+                <h2 className="text-base font-semibold text-white">admin@gmail.com Portal Password</h2>
+                <p className="text-xs text-zinc-400">
+                  Update the password for <span className="font-mono text-zinc-200">admin@gmail.com</span> stored securely as a salted hash on the server.
+                </p>
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">New Password (min 6 chars)</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={newAdminPasscode}
+                    onChange={(e) => setNewAdminPasscode(e.target.value)}
+                    placeholder="Enter new admin password"
+                    className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="w-full rounded-xl bg-white text-zinc-950 font-semibold py-3 text-sm hover:bg-zinc-200 disabled:opacity-50"
+                >
+                  Update Admin Password
+                </button>
+              </form>
+
+              <form
+                onSubmit={handleGrantAdmin}
+                className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 space-y-4"
+              >
+                <h2 className="text-base font-semibold text-white">Authorize Additional Admin UID</h2>
+                <p className="text-xs text-zinc-400">
+                  Grant Firestore write permissions to another Firebase user UID (such as your Email/Password admin@gmail.com account).
+                </p>
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">Firebase User UID</label>
+                  <input
+                    type="text"
+                    required
+                    value={grantUid}
+                    onChange={(e) => setGrantUid(e.target.value)}
+                    placeholder="Paste Firebase UID"
+                    className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">Admin Email</label>
+                  <input
+                    type="email"
+                    required
+                    value={grantEmail}
+                    onChange={(e) => setGrantEmail(e.target.value)}
+                    className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="w-full rounded-xl bg-white text-zinc-950 font-semibold py-3 text-sm hover:bg-zinc-200 disabled:opacity-50"
+                >
+                  Grant Admin Access
+                </button>
+              </form>
+            </div>
 
             <div className="lg:col-span-7 space-y-3">
               <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">

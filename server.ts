@@ -174,6 +174,53 @@ async function startServer() {
     res.json({ ok: true, token, email });
   });
 
+  app.post('/api/admin/change-passcode', async (req, res) => {
+    const envPasscode = (process.env.ADMIN_PASSCODE || '').trim();
+    if (envPasscode.length > 0) {
+      res.status(400).json({
+        error: 'ADMIN_PASSCODE is managed via environment secrets. Update it in Settings -> Secrets.',
+      });
+      return;
+    }
+
+    const adminTokenHeader = typeof req.headers['x-admin-token'] === 'string' ? req.headers['x-admin-token'] : '';
+    const authHeader = req.headers.authorization || '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+
+    let authorized = false;
+    if (adminTokenHeader && verifyAdminToken(adminTokenHeader)) {
+      authorized = true;
+    } else if (bearer) {
+      const fbUser = await verifyFirebaseIdToken(bearer);
+      if (fbUser && fbUser.email.toLowerCase() === 'laxer999x@gmail.com' && fbUser.emailVerified) {
+        authorized = true;
+      }
+    }
+
+    if (!authorized) {
+      res.status(403).json({ error: 'Admin authorization required.' });
+      return;
+    }
+
+    const newPasscode = typeof req.body?.newPasscode === 'string' ? req.body.newPasscode : '';
+    if (newPasscode.length < 6 || newPasscode.length > 128) {
+      res.status(400).json({ error: 'New passcode must be between 6 and 128 characters.' });
+      return;
+    }
+
+    const salt = crypto.randomBytes(16).toString('hex');
+    const hash = hashPasscode(newPasscode, salt);
+    const record: AdminClaimRecord = {
+      email: 'admin@gmail.com',
+      salt,
+      hash,
+      claimedAt: new Date().toISOString(),
+    };
+    fs.writeFileSync(CLAIM_FILE, JSON.stringify(record, null, 2));
+    const token = signAdminToken('admin@gmail.com');
+    res.json({ ok: true, token, email: 'admin@gmail.com' });
+  });
+
   app.post('/api/admin/verify', (req, res) => {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode : '';
